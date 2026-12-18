@@ -6,31 +6,36 @@ export class EnemySystem {
   constructor(arenaGroup) {
     this.arenaGroup = arenaGroup;
     this.drones = [];
+    this.spawnQueue = [];
+    this.currentWave = 1;
   }
 
-  spawnWave(config, centerOffset = new THREE.Vector3(0, 0.8, 0)) {
-    const spawnList = [];
-    for (let i = 0; i < config.scouts; i++) spawnList.push('scout');
-    for (let i = 0; i < config.strikers; i++) spawnList.push('striker');
-    if (config.hasBoss) spawnList.push('boss');
+  spawnWave(config) {
+    this.spawnQueue = [];
+    this.currentWave = config.wave;
+    for (let i = 0; i < config.scouts; i++) this.spawnQueue.push('scout');
+    for (let i = 0; i < config.strikers; i++) this.spawnQueue.push('striker');
+    if (config.hasBoss) this.spawnQueue.push('boss');
 
-    spawnList.forEach((type, idx) => {
-      const angle = (idx / spawnList.length) * Math.PI * 2;
-      const radius = type === 'boss' ? 2.6 : 1.7 + Math.random() * 1.4;
-      const pos = new THREE.Vector3(
-        centerOffset.x + Math.cos(angle) * radius,
-        centerOffset.y + (Math.random() * 0.7 - 0.1),
-        centerOffset.z + Math.sin(angle) * radius
-      );
+    this._spawnNextFromQueue();
+  }
 
-      const drone =
-        type === 'boss'
-          ? new BossDrone({ position: pos, wave: config.wave })
-          : new Drone({ type, position: pos, wave: config.wave });
+  _spawnNextFromQueue() {
+    if (this.spawnQueue.length === 0) return;
+    const type = this.spawnQueue.shift();
+    const pos = new THREE.Vector3(
+      (Math.random() - 0.5) * 2.2,
+      0.2 + Math.random() * 0.5,
+      -0.4 + (Math.random() - 0.5) * 0.8
+    );
 
-      this.arenaGroup.add(drone.mesh);
-      this.drones.push(drone);
-    });
+    const drone =
+      type === 'boss'
+        ? new BossDrone({ position: pos, wave: this.currentWave })
+        : new Drone({ type, position: pos, wave: this.currentWave });
+
+    this.arenaGroup.add(drone.mesh);
+    this.drones.push(drone);
   }
 
   getActiveMeshes() {
@@ -49,6 +54,9 @@ export class EnemySystem {
         this.drones.splice(i, 1);
       }
     }
+    if (this.drones.length === 0 && this.spawnQueue.length > 0) {
+      this._spawnNextFromQueue();
+    }
   }
 
   update(dt, targetWorldPos, onEnemyAttack) {
@@ -64,10 +72,11 @@ export class EnemySystem {
   }
 
   getAliveCount() {
-    return this.drones.filter((d) => d.alive).length;
+    return this.drones.filter((d) => d.alive).length + this.spawnQueue.length;
   }
 
   clearAll() {
+    this.spawnQueue = [];
     for (const d of this.drones) {
       this.arenaGroup.remove(d.mesh);
       d.dispose();

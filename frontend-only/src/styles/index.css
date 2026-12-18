@@ -73,7 +73,7 @@ body,
   pointer-events: none;
 }
 
-.ui-layer > * {
+.ui-layer > .screen-container {
   pointer-events: auto;
 }
 

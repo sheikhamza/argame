@@ -13,9 +13,9 @@ export class Drone {
     this.health = this.maxHealth;
     this.speed = type === 'striker' ? 1.15 : 1.45;
     this.scoreValue = type === 'striker' ? 200 : 100;
-    this.damage = type === 'striker' ? 14 : 8;
-    this.attackCooldown = type === 'striker' ? 2.4 : 3.2;
-    this.attackTimer = 1.5 + Math.random() * 1.5;
+    this.damage = type === 'striker' ? 5 : 3;
+    this.attackCooldown = type === 'striker' ? 4.5 : 5.5;
+    this.attackTimer = 3.0 + Math.random() * 2.0;
 
     this.hoverPhase = Math.random() * Math.PI * 2;
     this.orbitAngle = Math.random() * Math.PI * 2;

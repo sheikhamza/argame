@@ -11,7 +11,7 @@ export class Drone {
     const scaleWave = 1 + (wave - 1) * 0.12;
     this.maxHealth = type === 'striker' ? Math.round(60 * scaleWave) : Math.round(35 * scaleWave);
     this.health = this.maxHealth;
-    this.speed = type === 'striker' ? 1.15 : 1.45;
+    this.speed = type === 'striker' ? 0.38 : 0.45;
     this.scoreValue = type === 'striker' ? 200 : 100;
     this.damage = type === 'striker' ? 5 : 3;
     this.attackCooldown = type === 'striker' ? 4.5 : 5.5;
@@ -88,10 +88,10 @@ export class Drone {
       }
     }
 
-    // Orbit around targetPosition while maintaining readable distance
+    // Orbit slowly around targetPosition at mobile eye-height
     const desiredX = targetPosition.x + Math.cos(this.orbitAngle) * this.orbitRadius;
     const desiredZ = targetPosition.z + Math.sin(this.orbitAngle) * this.orbitRadius;
-    const desiredY = this.baseY + Math.sin(this.hoverPhase) * 0.16;
+    const desiredY = this.baseY + Math.sin(this.hoverPhase) * 0.08;
 
     this.mesh.position.x += (desiredX - this.mesh.position.x) * Math.min(1, dt * 1.6);
     this.mesh.position.z += (desiredZ - this.mesh.position.z) * Math.min(1, dt * 1.6);

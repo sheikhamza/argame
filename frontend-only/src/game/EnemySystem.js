@@ -24,9 +24,9 @@ export class EnemySystem {
     if (this.spawnQueue.length === 0) return;
     const type = this.spawnQueue.shift();
     const pos = new THREE.Vector3(
-      (Math.random() - 0.5) * 2.2,
-      0.2 + Math.random() * 0.5,
-      -0.4 + (Math.random() - 0.5) * 0.8
+      (Math.random() - 0.5) * 1.6,
+      0.05 + Math.random() * 0.2,
+      -0.4 + (Math.random() - 0.5) * 0.6
     );
 
     const drone =

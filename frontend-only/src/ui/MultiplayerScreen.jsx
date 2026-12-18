@@ -148,7 +148,14 @@ export function MultiplayerScreen({ onStartMatch, onBack }) {
                   />
                   <button
                     className="btn btn-primary"
-                    onClick={() => webrtcPeer.acceptAnswer(answerCode)}
+                    onClick={async () => {
+                      try {
+                        setP2pStatus('connecting...');
+                        await webrtcPeer.acceptAnswer(answerCode);
+                      } catch (err) {
+                        setP2pStatus(`Error: ${err?.message || 'Invalid Answer Code'}`);
+                      }
+                    }}
                   >
                     Connect P2P
                   </button>
@@ -179,9 +186,14 @@ export function MultiplayerScreen({ onStartMatch, onBack }) {
                   <button
                     className="btn btn-primary"
                     onClick={async () => {
-                      const ans = await webrtcPeer.acceptOfferAndCreateAnswer(offerCode);
-                      setAnswerCode(ans);
-                      setP2pStatus('answer ready — send to Phone 1');
+                      try {
+                        setP2pStatus('generating answer...');
+                        const ans = await webrtcPeer.acceptOfferAndCreateAnswer(offerCode);
+                        setAnswerCode(ans);
+                        setP2pStatus('answer ready — send to Phone 1');
+                      } catch (err) {
+                        setP2pStatus(`Error: ${err?.message || 'Invalid Invite Code'}`);
+                      }
                     }}
                   >
                     Generate Answer Code

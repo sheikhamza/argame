@@ -19,9 +19,21 @@ export class WebRTCPeerManager {
 
     this.pc.onconnectionstatechange = () => {
       const state = this.pc?.connectionState;
-      this.connected = state === 'connected';
+      if (state === 'connected') {
+        this.connected = true;
+      }
       if (typeof this.onStateChange === 'function') {
         this.onStateChange(state);
+      }
+    };
+
+    this.pc.oniceconnectionstatechange = () => {
+      const iceState = this.pc?.iceConnectionState;
+      if (iceState === 'connected' || iceState === 'completed') {
+        this.connected = true;
+        if (typeof this.onStateChange === 'function') {
+          this.onStateChange('connected');
+        }
       }
     };
   }
@@ -88,7 +100,8 @@ export class WebRTCPeerManager {
       this._setupDataChannel(e.channel);
     };
 
-    const offerDesc = JSON.parse(atob(offerCode.trim()));
+    const clean = offerCode.replace(/\s+/g, '');
+    const offerDesc = JSON.parse(atob(clean));
     await this.pc.setRemoteDescription(offerDesc);
     const answer = await this.pc.createAnswer();
     await this.pc.setLocalDescription(answer);
@@ -99,8 +112,15 @@ export class WebRTCPeerManager {
 
   async acceptAnswer(answerCode) {
     if (!this.pc) throw new Error('No active offer.');
-    const answerDesc = JSON.parse(atob(answerCode.trim()));
+    const clean = answerCode.replace(/\s+/g, '');
+    const answerDesc = JSON.parse(atob(clean));
     await this.pc.setRemoteDescription(answerDesc);
+    if (this.dc?.readyState === 'open' || this.pc.connectionState === 'connected') {
+      this.connected = true;
+      if (typeof this.onStateChange === 'function') {
+        this.onStateChange('connected');
+      }
+    }
   }
 
   send(payload) {

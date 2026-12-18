@@ -1,7 +1,7 @@
 import React from 'react';
-import { Crosshair, Settings, Play, ShieldAlert } from 'lucide-react';
+import { Crosshair, Settings, Play, ShieldAlert, Users } from 'lucide-react';
 
-export function MainMenu({ saveData, onPlay, onSettings }) {
+export function MainMenu({ saveData, onPlay, onMultiplayer, onSettings }) {
   return (
     <div className="screen-container">
       <div className="card-panel">
@@ -30,6 +30,10 @@ export function MainMenu({ saveData, onPlay, onSettings }) {
           <button className="btn btn-primary" onClick={onPlay}>
             <Play size={18} />
             Play Solo
+          </button>
+          <button className="btn btn-ghost" onClick={onMultiplayer}>
+            <Users size={18} />
+            Multiplayer (Local Cache)
           </button>
           <button className="btn btn-secondary" onClick={onSettings}>
             <Settings size={18} />

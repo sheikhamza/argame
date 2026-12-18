@@ -11,6 +11,8 @@ import { GameHUD } from './ui/GameHUD';
 import { PauseMenu } from './ui/PauseMenu';
 import { ResultsScreen } from './ui/ResultsScreen';
 import { SettingsScreen } from './ui/SettingsScreen';
+import { MultiplayerScreen } from './ui/MultiplayerScreen';
+import { localMP } from './multiplayer/LocalMultiplayerManager';
 
 export default function App() {
   const [screen, setScreen] = useState('menu'); // menu | compatibility | settings | game
@@ -47,7 +49,15 @@ export default function App() {
       });
       setSaveData(updated);
     }
-  }, [gameState.status, gameState.score, gameState.wave, gameState.enemiesDestroyed]);
+    if (localMP.roomCode) {
+      localMP.updateMyState({
+        score: gameState.score,
+        wave: gameState.wave,
+        health: gameState.health,
+        status: gameState.status,
+      });
+    }
+  }, [gameState.status, gameState.score, gameState.wave, gameState.enemiesDestroyed, gameState.health]);
 
   useEffect(() => {
     return () => {
@@ -125,7 +135,18 @@ export default function App() {
               setModeError('');
               setScreen('compatibility');
             }}
+            onMultiplayer={() => setScreen('multiplayer')}
             onSettings={() => setScreen('settings')}
+          />
+        )}
+
+        {screen === 'multiplayer' && (
+          <MultiplayerScreen
+            onStartMatch={() => {
+              setModeError('');
+              setScreen('compatibility');
+            }}
+            onBack={() => setScreen('menu')}
           />
         )}
 

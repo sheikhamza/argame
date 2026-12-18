@@ -59,14 +59,21 @@ export class EnemySystem {
     }
   }
 
-  update(dt, targetWorldPos, onEnemyAttack) {
+  update(dt, targetWorldPos, onEnemyAttack, cameraForward = null) {
     // Convert targetWorldPos into arenaGroup local space
     const localTarget = targetWorldPos.clone();
     this.arenaGroup.worldToLocal(localTarget);
 
+    const droneWorldPos = new THREE.Vector3();
     for (const drone of this.drones) {
       if (drone.alive) {
-        drone.update(dt, localTarget, onEnemyAttack);
+        let isInFront = true;
+        if (cameraForward) {
+          drone.mesh.getWorldPosition(droneWorldPos);
+          const toDrone = droneWorldPos.sub(targetWorldPos).normalize();
+          isInFront = cameraForward.dot(toDrone) > 0.45;
+        }
+        drone.update(dt, localTarget, onEnemyAttack, isInFront);
       }
     }
   }

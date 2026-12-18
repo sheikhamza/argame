@@ -74,7 +74,7 @@ export class Drone {
     return false;
   }
 
-  update(dt, targetPosition, onAttack) {
+  update(dt, targetPosition, onAttack, isInFront = true) {
     if (!this.alive) return;
 
     this.hoverPhase += dt * 3.2;
@@ -102,7 +102,7 @@ export class Drone {
     this.attackTimer -= dt;
     if (this.attackTimer <= 0) {
       this.attackTimer = this.attackCooldown;
-      if (typeof onAttack === 'function') {
+      if (isInFront && typeof onAttack === 'function') {
         onAttack(this);
       }
     }

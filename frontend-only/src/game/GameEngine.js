@@ -262,9 +262,12 @@ export class GameEngine {
       return;
     }
 
+    const cameraForward = new THREE.Vector3();
+    this.camera.getWorldDirection(cameraForward);
+
     this.enemySystem.update(dt, playerWorldPos, (drone) => {
       this._handlePlayerDamage(drone.damage);
-    });
+    }, cameraForward);
 
     const elapsedSeconds = this.state.elapsedSeconds + dt;
     const enemiesRemaining = this.enemySystem.getAliveCount();

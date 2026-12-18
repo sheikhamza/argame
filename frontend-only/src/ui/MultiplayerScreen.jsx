@@ -1,18 +1,30 @@
 import React, { useState, useEffect } from 'react';
-import { Users, PlusCircle, LogIn, ArrowLeft, Play } from 'lucide-react';
+import { Users, PlusCircle, LogIn, ArrowLeft, Play, Wifi, Copy } from 'lucide-react';
 import { localMP } from '../multiplayer/LocalMultiplayerManager';
+import { webrtcPeer } from '../multiplayer/WebRTCPeerManager';
 
 export function MultiplayerScreen({ onStartMatch, onBack }) {
   const [playerName, setPlayerName] = useState('Player 1');
   const [joinCode, setJoinCode] = useState('');
   const [room, setRoom] = useState(null);
+  const [p2pMode, setP2pMode] = useState(null); // null | 'host' | 'join'
+  const [offerCode, setOfferCode] = useState('');
+  const [answerCode, setAnswerCode] = useState('');
+  const [p2pStatus, setP2pStatus] = useState('idle');
 
   useEffect(() => {
     localMP.onRoomUpdate = (updatedRoom) => {
       setRoom({ ...updatedRoom });
     };
+    webrtcPeer.onStateChange = (state) => {
+      setP2pStatus(state);
+      if (state === 'connected') {
+        localMP.roomCode = 'P2P-WIFI';
+      }
+    };
     return () => {
       localMP.onRoomUpdate = null;
+      webrtcPeer.onStateChange = null;
     };
   }, []);
 
@@ -84,6 +96,111 @@ export function MultiplayerScreen({ onStartMatch, onBack }) {
               <button className="btn btn-secondary" style={{ width: 'auto' }} onClick={handleJoin}>
                 <LogIn size={18} /> Join
               </button>
+            </div>
+
+            <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 12, marginTop: 4 }}>
+              <div style={{ fontSize: '0.78rem', color: '#00f0ff', fontWeight: 700, marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Wifi size={15} /> 2-Phone P2P (Same Wi-Fi, No Backend)
+              </div>
+              {!p2pMode && (
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    className="btn btn-ghost"
+                    onClick={async () => {
+                      setP2pMode('host');
+                      setP2pStatus('creating...');
+                      const code = await webrtcPeer.createOfferCode();
+                      setOfferCode(code);
+                      setP2pStatus('waiting for answer');
+                    }}
+                  >
+                    Host P2P
+                  </button>
+                  <button className="btn btn-ghost" onClick={() => setP2pMode('join')}>
+                    Join P2P
+                  </button>
+                </div>
+              )}
+
+              {p2pMode === 'host' && (
+                <div className="stack-sm">
+                  <div style={{ fontSize: '0.75rem', color: '#8b9bb4' }}>Status: {p2pStatus}</div>
+                  {offerCode && (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => navigator.clipboard?.writeText(offerCode)}
+                    >
+                      <Copy size={15} /> Copy Invite Code (Send to Phone 2)
+                    </button>
+                  )}
+                  <input
+                    type="text"
+                    placeholder="Paste Answer Code from Phone 2"
+                    value={answerCode}
+                    onChange={(e) => setAnswerCode(e.target.value)}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      background: 'rgba(0,0,0,0.45)',
+                      color: '#fff',
+                    }}
+                  />
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => webrtcPeer.acceptAnswer(answerCode)}
+                  >
+                    Connect P2P
+                  </button>
+                  {p2pStatus === 'connected' && (
+                    <button className="btn btn-primary" onClick={onStartMatch}>
+                      <Play size={18} /> Start 2-Phone Match
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {p2pMode === 'join' && (
+                <div className="stack-sm">
+                  <div style={{ fontSize: '0.75rem', color: '#8b9bb4' }}>Status: {p2pStatus}</div>
+                  <input
+                    type="text"
+                    placeholder="Paste Invite Code from Phone 1"
+                    value={offerCode}
+                    onChange={(e) => setOfferCode(e.target.value)}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 10,
+                      border: '1px solid rgba(255,255,255,0.2)',
+                      background: 'rgba(0,0,0,0.45)',
+                      color: '#fff',
+                    }}
+                  />
+                  <button
+                    className="btn btn-primary"
+                    onClick={async () => {
+                      const ans = await webrtcPeer.acceptOfferAndCreateAnswer(offerCode);
+                      setAnswerCode(ans);
+                      setP2pStatus('answer ready — send to Phone 1');
+                    }}
+                  >
+                    Generate Answer Code
+                  </button>
+                  {answerCode && (
+                    <button
+                      className="btn btn-secondary"
+                      onClick={() => navigator.clipboard?.writeText(answerCode)}
+                    >
+                      <Copy size={15} /> Copy Answer Code (Send to Phone 1)
+                    </button>
+                  )}
+                  {p2pStatus === 'connected' && (
+                    <button className="btn btn-primary" onClick={onStartMatch}>
+                      <Play size={18} /> Start 2-Phone Match
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         ) : (

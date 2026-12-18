@@ -1,3 +1,5 @@
+import { webrtcPeer } from './WebRTCPeerManager';
+
 const MP_STORAGE_KEY = 'light_wars_ar_mp_room_v1';
 
 /**
@@ -15,6 +17,14 @@ export class LocalMultiplayerManager {
     this.onRoomUpdate = null;
     this.onHitReceived = null;
     this.onOpponentTransform = null;
+
+    webrtcPeer.onMessage = (data) => {
+      if (data?.type === 'hit' && typeof this.onHitReceived === 'function') {
+        this.onHitReceived(data.damage || 20);
+      } else if (data?.type === 'transform' && typeof this.onOpponentTransform === 'function') {
+        this.onOpponentTransform(data);
+      }
+    };
 
     if (this.channel) {
       this.channel.onmessage = (event) => {
@@ -136,6 +146,9 @@ export class LocalMultiplayerManager {
   }
 
   sendHit(damage = 20) {
+    if (webrtcPeer.connected) {
+      webrtcPeer.send({ type: 'hit', damage });
+    }
     if (!this.roomCode || !this.channel) return;
     const room = this._loadRoom();
     if (!room) return;
@@ -150,6 +163,9 @@ export class LocalMultiplayerManager {
   }
 
   sendTransform({ yaw, pitch }) {
+    if (webrtcPeer.connected) {
+      webrtcPeer.send({ type: 'transform', yaw, pitch });
+    }
     if (!this.roomCode || !this.channel) return;
     this.channel.postMessage({
       type: 'transform',

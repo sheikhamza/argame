@@ -13,9 +13,16 @@ export class LocalMultiplayerManager {
     this.playerId = `P-${Math.floor(1000 + Math.random() * 9000)}`;
     this.playerName = 'Player 1';
     this.onRoomUpdate = null;
+    this.onHitReceived = null;
 
     if (this.channel) {
       this.channel.onmessage = (event) => {
+        if (event.data?.type === 'hit' && event.data?.roomCode === this.roomCode) {
+          if (event.data.targetId === this.playerId && typeof this.onHitReceived === 'function') {
+            this.onHitReceived(event.data.damage || 20);
+          }
+          return;
+        }
         if (event.data?.roomCode === this.roomCode && typeof this.onRoomUpdate === 'function') {
           this.onRoomUpdate(event.data.room);
         }
@@ -119,6 +126,20 @@ export class LocalMultiplayerManager {
       status,
     };
     this._saveAndBroadcast(room);
+  }
+
+  sendHit(damage = 20) {
+    if (!this.roomCode || !this.channel) return;
+    const room = this._loadRoom();
+    if (!room) return;
+    const opponent = Object.values(room.players || {}).find((p) => p.id !== this.playerId);
+    if (!opponent) return;
+    this.channel.postMessage({
+      type: 'hit',
+      roomCode: this.roomCode,
+      targetId: opponent.id,
+      damage,
+    });
   }
 
   leaveRoom() {

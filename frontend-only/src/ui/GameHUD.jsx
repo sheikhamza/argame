@@ -1,7 +1,16 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pause, RotateCw, Crosshair } from 'lucide-react';
 
 export function GameHUD({ state, showFps, onFire, onReload, onPause }) {
+  const [showBlood, setShowBlood] = useState(false);
+
+  useEffect(() => {
+    if (!state.damageFlash) return;
+    setShowBlood(true);
+    const t = setTimeout(() => setShowBlood(false), 320);
+    return () => clearTimeout(t);
+  }, [state.damageFlash]);
+
   const healthPct = Math.max(0, Math.min(100, (state.health / state.maxHealth) * 100));
   const mins = String(Math.floor(state.elapsedSeconds / 60)).padStart(2, '0');
   const secs = String(Math.floor(state.elapsedSeconds % 60)).padStart(2, '0');
@@ -18,6 +27,18 @@ export function GameHUD({ state, showFps, onFire, onReload, onPause }) {
         pointerEvents: 'none',
       }}
     >
+      {/* PUBG-style Blood Red Damage Vignette */}
+      {showBlood && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            pointerEvents: 'none',
+            background: 'radial-gradient(circle, rgba(255,0,20,0) 45%, rgba(220,0,30,0.68) 100%)',
+            zIndex: 5,
+          }}
+        />
+      )}
       {/* Top Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
         <div

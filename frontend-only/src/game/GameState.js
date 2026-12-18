@@ -15,5 +15,7 @@ export function createInitialGameState() {
     elapsedSeconds: 0,
     surfaceDetected: false,
     fps: 0,
+    damageFlash: 0,
+    isMultiplayer: false,
   };
 }

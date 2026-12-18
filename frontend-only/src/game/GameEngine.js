@@ -11,6 +11,8 @@ import { HitEffects } from '../effects/HitEffects';
 import { ParticleManager } from '../effects/ParticleManager';
 import { Standard3DMode } from '../fallback/Standard3DMode';
 import { CameraOverlayMode } from '../fallback/CameraOverlayMode';
+import { PlayerAvatar } from '../entities/PlayerAvatar';
+import { localMP } from '../multiplayer/LocalMultiplayerManager';
 import { createInitialGameState } from './GameState';
 import { audioManager } from '../audio/AudioManager';
 
@@ -167,11 +169,29 @@ export class GameEngine {
   }
 
   _startPlaying() {
+    const isMP = Boolean(localMP.roomCode);
+    if (isMP) {
+      this.opponentAvatar = new PlayerAvatar();
+      this.worldTracking.arenaGroup.add(this.opponentAvatar.mesh);
+      localMP.onHitReceived = (damage) => {
+        this._handlePlayerDamage(damage);
+      };
+      audioManager.playWaveStart();
+      this._setState({
+        status: 'playing',
+        isMultiplayer: true,
+        wave: 1,
+        enemiesRemaining: 1,
+      });
+      return;
+    }
+
     const waveConfig = this.waveManager.getWaveConfig(this.waveManager.currentWave);
     this.enemySystem.spawnWave(waveConfig);
     audioManager.playWaveStart();
     this._setState({
       status: 'playing',
+      isMultiplayer: false,
       wave: this.waveManager.currentWave,
       enemiesRemaining: this.enemySystem.getAliveCount(),
     });
@@ -231,6 +251,17 @@ export class GameEngine {
     const playerWorldPos = new THREE.Vector3();
     this.camera.getWorldPosition(playerWorldPos);
 
+    if (this.state.isMultiplayer && this.opponentAvatar) {
+      this.opponentAvatar.update(dt, playerWorldPos);
+      this._setState({
+        elapsedSeconds: this.state.elapsedSeconds + dt,
+        ammo: this.weaponSystem.ammo,
+        isReloading: this.weaponSystem.isReloading,
+        ...(fpsUpdate !== null ? { fps: fpsUpdate } : {}),
+      });
+      return;
+    }
+
     this.enemySystem.update(dt, playerWorldPos, (drone) => {
       this._handlePlayerDamage(drone.damage);
     });
@@ -276,22 +307,25 @@ export class GameEngine {
     audioManager.playDamage();
     const nextHealth = Math.max(0, this.state.health - amount);
     if (nextHealth <= 0) {
-      this._setState({ health: 0, status: 'gameover' });
+      this._setState({ health: 0, status: 'gameover', damageFlash: Date.now() });
     } else {
-      this._setState({ health: nextHealth });
+      this._setState({ health: nextHealth, damageFlash: Date.now() });
     }
   }
 
   shoot() {
     if (this.state.status !== 'playing') return;
-    const result = this.shootingSystem.shoot();
+    const result = this.shootingSystem.shoot(this.state.isMultiplayer ? this.opponentAvatar : null);
     if (result.fired) {
+      if (result.hitOpponent) {
+        localMP.sendHit(20);
+      }
       this._setState({
         ammo: this.weaponSystem.ammo,
         isReloading: this.weaponSystem.isReloading,
         score: this.state.score + result.scoreGained,
         enemiesDestroyed: this.state.enemiesDestroyed + (result.destroyed ? 1 : 0),
-        enemiesRemaining: this.enemySystem.getAliveCount(),
+        enemiesRemaining: this.state.isMultiplayer ? 1 : this.enemySystem.getAliveCount(),
       });
     }
   }

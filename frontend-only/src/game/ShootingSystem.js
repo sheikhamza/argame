@@ -13,19 +13,27 @@ export class ShootingSystem {
     this.damagePerShot = 25;
   }
 
-  shoot() {
+  shoot(opponentAvatar = null) {
     if (!this.weaponSystem.fire()) {
-      return { fired: false, hit: false, destroyed: false, scoreGained: 0 };
+      return { fired: false, hit: false, destroyed: false, scoreGained: 0, hitOpponent: false };
     }
 
     this.raycaster.setFromCamera(this.centerNDC, this.camera);
-    const meshes = this.enemySystem.getActiveMeshes();
+    const meshes = opponentAvatar ? [opponentAvatar.mesh] : this.enemySystem.getActiveMeshes();
     const intersects = this.raycaster.intersectObjects(meshes, true);
 
     const muzzlePos = this.weaponSystem.getMuzzleWorldPosition();
 
     if (intersects.length > 0) {
       const hit = intersects[0];
+      if (opponentAvatar && hit.object.userData?.isOpponent) {
+        this.hitEffects.spawnTracer(muzzlePos, hit.point, 0xff2a4b);
+        this.particleManager.spawnBurst(hit.point, 0xff2a4b, 10);
+        opponentAvatar.triggerHitFlash();
+        audioManager.playHit();
+        return { fired: true, hit: true, destroyed: false, scoreGained: 25, hitOpponent: true };
+      }
+
       const droneId = hit.object.userData?.droneId;
       const drone = this.enemySystem.findById(droneId);
 

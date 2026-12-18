@@ -57,9 +57,14 @@ export class PlayerAvatar {
     this.armorMat.emissive?.setHex(0xff2a4b);
   }
 
+  setRemoteTransform({ yaw = 0, pitch = 0 }) {
+    // Map opponent's phone/camera yaw & pitch to their 3D avatar position & rotation
+    this.mesh.position.x = Math.sin(-yaw) * 1.4;
+    this.mesh.rotation.y = yaw;
+    this.mesh.rotation.x = pitch * 0.3;
+  }
+
   update(dt, lookTarget) {
-    this.phase += dt * 1.8;
-    this.mesh.position.x = Math.sin(this.phase) * 1.1;
     if (lookTarget) {
       this.mesh.lookAt(lookTarget.x, this.mesh.position.y, lookTarget.z);
     }

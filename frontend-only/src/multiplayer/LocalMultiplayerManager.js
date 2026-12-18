@@ -14,12 +14,19 @@ export class LocalMultiplayerManager {
     this.playerName = 'Player 1';
     this.onRoomUpdate = null;
     this.onHitReceived = null;
+    this.onOpponentTransform = null;
 
     if (this.channel) {
       this.channel.onmessage = (event) => {
         if (event.data?.type === 'hit' && event.data?.roomCode === this.roomCode) {
           if (event.data.targetId === this.playerId && typeof this.onHitReceived === 'function') {
             this.onHitReceived(event.data.damage || 20);
+          }
+          return;
+        }
+        if (event.data?.type === 'transform' && event.data?.roomCode === this.roomCode) {
+          if (event.data.senderId !== this.playerId && typeof this.onOpponentTransform === 'function') {
+            this.onOpponentTransform(event.data);
           }
           return;
         }
@@ -139,6 +146,17 @@ export class LocalMultiplayerManager {
       roomCode: this.roomCode,
       targetId: opponent.id,
       damage,
+    });
+  }
+
+  sendTransform({ yaw, pitch }) {
+    if (!this.roomCode || !this.channel) return;
+    this.channel.postMessage({
+      type: 'transform',
+      roomCode: this.roomCode,
+      senderId: this.playerId,
+      yaw,
+      pitch,
     });
   }
 

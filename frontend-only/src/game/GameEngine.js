@@ -176,6 +176,9 @@ export class GameEngine {
       localMP.onHitReceived = (damage) => {
         this._handlePlayerDamage(damage);
       };
+      localMP.onOpponentTransform = (data) => {
+        this.opponentAvatar?.setRemoteTransform(data);
+      };
       audioManager.playWaveStart();
       this._setState({
         status: 'playing',
@@ -252,6 +255,8 @@ export class GameEngine {
     this.camera.getWorldPosition(playerWorldPos);
 
     if (this.state.isMultiplayer && this.opponentAvatar) {
+      const euler = new THREE.Euler().setFromQuaternion(this.camera.quaternion, 'YXZ');
+      localMP.sendTransform({ yaw: euler.y, pitch: euler.x });
       this.opponentAvatar.update(dt, playerWorldPos);
       this._setState({
         elapsedSeconds: this.state.elapsedSeconds + dt,

@@ -17,6 +17,7 @@ export class LocalMultiplayerManager {
     this.onRoomUpdate = null;
     this.onHitReceived = null;
     this.onOpponentTransform = null;
+    this.ws = null;
 
     webrtcPeer.onMessage = (data) => {
       if (data?.type === 'hit' && typeof this.onHitReceived === 'function') {
@@ -145,7 +146,39 @@ export class LocalMultiplayerManager {
     this._saveAndBroadcast(room);
   }
 
+  connectWebSocket(wsUrl, roomCode) {
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+    this.roomCode = String(roomCode).trim();
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(wsUrl);
+      this.ws = ws;
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: 'join', roomCode: this.roomCode }));
+        resolve(true);
+      };
+      ws.onerror = () => reject(new Error('WebSocket connection failed'));
+      ws.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data?.type === 'hit' && typeof this.onHitReceived === 'function') {
+            this.onHitReceived(data.damage || 20);
+          } else if (data?.type === 'transform' && typeof this.onOpponentTransform === 'function') {
+            this.onOpponentTransform(data);
+          }
+        } catch {
+          // Ignore
+        }
+      };
+    });
+  }
+
   sendHit(damage = 20) {
+    if (this.ws && this.ws.readyState === 1) {
+      this.ws.send(JSON.stringify({ type: 'hit', damage }));
+    }
     if (webrtcPeer.connected) {
       webrtcPeer.send({ type: 'hit', damage });
     }
@@ -163,6 +196,9 @@ export class LocalMultiplayerManager {
   }
 
   sendTransform({ yaw, pitch }) {
+    if (this.ws && this.ws.readyState === 1) {
+      this.ws.send(JSON.stringify({ type: 'transform', yaw, pitch }));
+    }
     if (webrtcPeer.connected) {
       webrtcPeer.send({ type: 'transform', yaw, pitch });
     }

@@ -19,11 +19,25 @@ export class CameraOverlayMode {
     this._onPointerDown = this._handlePointerDown.bind(this);
     this._onPointerMove = this._handlePointerMove.bind(this);
     this._onPointerUp = this._handlePointerUp.bind(this);
+    this._onDeviceOrientation = this._handleDeviceOrientation.bind(this);
+    this.initialAlpha = null;
 
     this.domElement.addEventListener('pointerdown', this._onPointerDown);
     window.addEventListener('pointermove', this._onPointerMove);
     window.addEventListener('pointerup', this._onPointerUp);
     window.addEventListener('pointercancel', this._onPointerUp);
+    window.addEventListener('deviceorientation', this._onDeviceOrientation);
+  }
+
+  _handleDeviceOrientation(e) {
+    if (e.alpha === null || e.beta === null) return;
+    if (this.initialAlpha === null) {
+      this.initialAlpha = e.alpha;
+    }
+    const alphaRad = THREE.MathUtils.degToRad(e.alpha - this.initialAlpha);
+    const betaRad = THREE.MathUtils.degToRad(Math.max(-60, Math.min(60, e.beta - 90)));
+    const euler = new THREE.Euler(betaRad, alphaRad + this.yaw, 0, 'YXZ');
+    this.camera.quaternion.setFromEuler(euler);
   }
 
   _handlePointerDown(e) {
@@ -56,5 +70,6 @@ export class CameraOverlayMode {
     window.removeEventListener('pointermove', this._onPointerMove);
     window.removeEventListener('pointerup', this._onPointerUp);
     window.removeEventListener('pointercancel', this._onPointerUp);
+    window.removeEventListener('deviceorientation', this._onDeviceOrientation);
   }
 }
